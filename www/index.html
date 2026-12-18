@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gacha Bintang</title>
+<meta name="claude:search" content="Website gacha sederhana dengan hadiah bintang 1, bintang 2 dan bintang 3. Pemain menekan tombol tarik 1x atau 10x, kartu terbuka satu per satu, dan koleksi serta statistik tersimpan. Peluang bintang 3 adalah 10 persen. Tampilan malam biru tua dengan aksen emas, mirip gacha game.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700&family=Nunito+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* Layout: satu kolom tengah. Hasil tarikan di atas, statistik dan koleksi di bawah. */
+:root{
+  --bg:#0f1a2e; --panel:#17253f; --line:#2a3b5c; --text:#eaf0fb; --muted:#93a3c0;
+  --s1:#8fb2d9; --s2:#b58cff; --s3:#ffc545; --accent:#ffc545;
+  --display:"Fraunces",Georgia,serif; --body:"Nunito Sans",system-ui,sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font-family:var(--body);line-height:1.5;min-height:100%}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{max-width:720px;margin:0 auto;padding:24px 16px 48px;display:flex;flex-direction:column;gap:24px}
+h1{font-family:var(--display);font-size:clamp(2rem,7vw,2.75rem);margin:0;letter-spacing:-.01em;text-wrap:balance}
+.sub{color:var(--muted);margin:4px 0 0}
+.rates{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.rate{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.rate b{font-size:1.25rem;font-variant-numeric:tabular-nums}
+.rate span{font-size:.8rem;color:var(--muted)}
+.rate.r3{border-color:var(--s3)} .rate.r3 b{color:var(--s3)}
+.rate.r2 b{color:var(--s2)} .rate.r1 b{color:var(--s1)}
+</style>
+<main class="wrap">
+  <header>
+    <h1>Gacha Bintang</h1>
+    <p class="sub">Tarik hadiah. Dapat bintang 1, 2, atau 3.</p>
+  </header>
+
+  <section class="rates" aria-label="Peluang">
+    <div class="rate r3"><b>★★★ 10%</b><span>Langka</span></div>
+    <div class="rate r2"><b>★★ 30%</b><span>Bagus</span></div>
+    <div class="rate r1"><b>★ 60%</b><span>Biasa</span></div>
+  </section>
+</main>
+
+<style>
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:16px}
+.result{min-height:190px;display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:10px;align-content:center}
+.hint{grid-column:1/-1;text-align:center;color:var(--muted);margin:0}
+.card{--c:var(--s1);border:2px solid var(--c);border-radius:12px;background:linear-gradient(180deg,#1d2f50,#14233d);padding:12px 8px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px;animation:pop .45s cubic-bezier(.2,.9,.3,1.2) both;animation-delay:calc(var(--i)*90ms)}
+.card.t2{--c:var(--s2)}
+.card.t3{--c:var(--s3);box-shadow:0 0 22px -2px var(--s3);background:linear-gradient(180deg,#3a3017,#1f2438)}
+.card .stars{color:var(--c);letter-spacing:2px;font-size:1rem}
+.card .name{font-weight:800;font-size:.9rem;text-wrap:balance}
+.card svg{width:40px;height:40px;fill:var(--c)}
+.card.new::after{content:"BARU";font-size:.65rem;font-weight:800;background:var(--c);color:#111;border-radius:4px;padding:1px 6px}
+.single{grid-template-columns:minmax(150px,200px);justify-content:center}
+.single .card{padding:20px 12px}
+.single .card svg{width:64px;height:64px}
+.single .card .name{font-size:1.1rem}
+@keyframes pop{from{opacity:0;transform:translateY(12px) scale(.8) rotateY(90deg)}to{opacity:1;transform:none}}
+.actions{display:flex;gap:10px;flex-wrap:wrap}
+button{font:inherit;font-weight:800;border-radius:10px;border:0;padding:14px 18px;cursor:pointer;flex:1 1 140px;min-height:48px}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.pull{background:var(--accent);color:#1a1405}
+.pull:hover{filter:brightness(1.08)}
+.pull:active{transform:translateY(1px)}
+.ghost{background:transparent;color:var(--muted);border:1px solid var(--line);flex:0 1 auto}
+.ghost:hover{color:var(--text)}
+</style>
+<div class="wrap" style="padding-top:0">
+  <section class="stage" aria-label="Tarikan">
+    <div class="result" id="result" aria-live="polite">
+      <p class="hint">Tekan tombol di bawah untuk mulai menarik.</p>
+    </div>
+    <div class="actions">
+      <button class="pull" id="p1" type="button">Tarik 1x</button>
+      <button class="pull" id="p4" type="button">Tarik 4x</button>
+      <button class="pull" id="p10" type="button">Tarik 10x</button>
+      <button class="ghost" id="clear" type="button">Clear gacha</button>
+    </div>
+  </section>
+</div>
+
+<style>
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.stat b{display:block;font-size:1.3rem;font-variant-numeric:tabular-nums}
+.stat span{font-size:.78rem;color:var(--muted)}
+.stat.k3 b{color:var(--s3)} .stat.k2 b{color:var(--s2)} .stat.k1 b{color:var(--s1)}
+h2{font-family:var(--display);font-size:1.4rem;margin:0}
+.sechead{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.coll{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.item{border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;justify-content:space-between;gap:8px;align-items:center;background:var(--panel)}
+.item.locked{opacity:.45}
+.item .n{font-weight:600;font-size:.88rem}
+.item .s{font-size:.8rem;white-space:nowrap}
+.item.t1 .s{color:var(--s1)} .item.t2 .s{color:var(--s2)} .item.t3 .s{color:var(--s3)}
+.item .q{font-variant-numeric:tabular-nums;color:var(--muted);font-size:.8rem}
+@media (max-width:420px){.stats{grid-template-columns:repeat(2,1fr)}}
+</style>
+<div class="wrap" style="padding-top:0">
+  <section aria-label="Statistik">
+    <div class="stats">
+      <div class="stat"><b id="sTotal">0</b><span>Total tarikan</span></div>
+      <div class="stat k3"><b id="s3">0</b><span id="s3p">★★★ (0%)</span></div>
+      <div class="stat k2"><b id="s2">0</b><span id="s2p">★★ (0%)</span></div>
+      <div class="stat k1"><b id="s1">0</b><span id="s1p">★ (0%)</span></div>
+    </div>
+  </section>
+
+  <section aria-label="Koleksi">
+    <div class="sechead">
+      <h2>Koleksi <span id="collCount" style="color:var(--muted);font-size:1rem;font-family:var(--body)"></span></h2>
+    </div>
+    <div class="coll" id="coll" style="margin-top:12px"></div>
+  </section>
+</div>
+
+<script>
+(function(){
+  var POOL={
+    3:["Mahkota Fajar","Pedang Naga Langit","Permata Nusantara","Sayap Garuda","Tombak Petir","Jubah Bintang Jatuh","Keris Cahaya","Cincin Samudra","Busur Pelangi","Lonceng Kahyangan"],
+    2:["Pedang Perunggu","Perisai Jati","Jubah Embun","Busur Kenari","Kapak Baja","Sarung Tangan Besi","Tongkat Bambu Emas","Topi Pengembara","Kalung Mutiara","Cambuk Rotan","Belati Perak","Zirah Kulit","Lentera Biru","Gelang Giok","Sepatu Angin","Buku Mantra","Panah Api","Jimat Cendana","Gada Besi","Ketapel Elang"],
+    1:["Batu Kerikil","Ranting Kayu","Sepatu Usang","Koin Karatan","Peluit Kecil","Tali Rami","Kain Perca","Topi Jerami","Obor Kecil","Pisau Tumpul","Kantong Kulit","Botol Kosong","Tulang Ikan","Daun Kering","Sendok Kayu","Paku Berkarat","Lilin Pendek","Kendi Retak","Sapu Lidi","Jala Robek","Gelang Karet","Tikar Pandan","Bola Kasti","Sisir Tanduk","Batok Kelapa","Layang-layang","Gasing Kayu","Seruling Bambu","Peta Lusuh","Kompas Rusak","Kunci Tua","Pita Merah","Mangkuk Tanah","Kipas Bambu","Cermin Buram","Genta Kecil"]
+  };
+  var RATE={3:10,2:30}; // sisanya bintang 1 (60%)
+  var KEY="gachaBintang.v1";
+  var state={total:0,c:{1:0,2:0,3:0},inv:{}};
+  try{var s=JSON.parse(localStorage.getItem(KEY));if(s&&s.inv)state=s}catch(e){}
+  function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
+
+  function rnd(){var a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]/4294967296}
+  function pick(arr){return arr[Math.floor(rnd()*arr.length)]}
+  function roll(){
+    var r=rnd()*100, t=r<RATE[3]?3:(r<RATE[3]+RATE[2]?2:1);
+    return {t:t,name:pick(POOL[t])};
+  }
+  var STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.3 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8z"/></svg>';
+  function stars(n){return "★".repeat(n)}
+
+  function pull(n){
+    var out=[];
+    for(var i=0;i<n;i++){
+      var g=roll(), k=g.t+"|"+g.name;
+      g.isNew=!state.inv[k];
+      state.inv[k]=(state.inv[k]||0)+1;
+      state.c[g.t]++; state.total++;
+      out.push(g);
+    }
+    save(); show(out); render();
+  }
+  function show(list){
+    var el=document.getElementById("result");
+    el.className="result"+(list.length===1?" single":"");
+    el.innerHTML=list.map(function(g,i){
+      return '<div class="card t'+g.t+(g.isNew?' new':'')+'" style="--i:'+i+'">'+STAR+
+        '<div class="stars">'+stars(g.t)+'</div><div class="name">'+g.name+'</div></div>';
+    }).join("");
+  }
+  function pct(n){return state.total?(n/state.total*100).toFixed(1):"0.0"}
+  function render(){
+    document.getElementById("sTotal").textContent=state.total;
+    [3,2,1].forEach(function(t){
+      document.getElementById("s"+t).textContent=state.c[t];
+      document.getElementById("s"+t+"p").textContent=stars(t)+" ("+pct(state.c[t])+"%)";
+    });
+    var html="",have=0,all=0;
+    [3,2,1].forEach(function(t){
+      POOL[t].forEach(function(name){
+        all++;var q=state.inv[t+"|"+name]||0;if(q)have++;
+        html+='<div class="item t'+t+(q?'':' locked')+'"><div><div class="s">'+stars(t)+'</div><div class="n">'+(q?name:"???")+'</div></div><span class="q">'+(q?"x"+q:"")+'</span></div>';
+      });
+    });
+    document.getElementById("coll").innerHTML=html;
+    document.getElementById("collCount").textContent=have+"/"+all;
+  }
+  document.getElementById("p1").addEventListener("click",function(){pull(1)});
+  document.getElementById("p4").addEventListener("click",function(){pull(4)});
+  document.getElementById("p10").addEventListener("click",function(){pull(10)});
+  var clearBtn=document.getElementById("clear"),armed=false,timer;
+  function disarm(){armed=false;clearBtn.textContent="Clear gacha";clearTimeout(timer)}
+  clearBtn.addEventListener("click",function(){
+    if(!armed){
+      armed=true;clearBtn.textContent="Yakin? Klik lagi";
+      timer=setTimeout(disarm,3000);return;
+    }
+    disarm();
+    state={total:0,c:{1:0,2:0,3:0},inv:{}};save();render();
+    var el=document.getElementById("result");el.className="result";
+    el.innerHTML='<p class="hint">Gacha dibersihkan. Tekan tombol di bawah untuk mulai lagi.</p>';
+  });
+  render();
+})();
+</script>
+</body>
+</html>
